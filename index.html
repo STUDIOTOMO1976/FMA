@@ -2833,4 +2833,458 @@ window.__FP_GAMEPAD_TEST__={step:fpPadStep,sync:fpPadSync,get:()=>({scene,modal:
 
 show('title');
 window.__FUPYON_TEST__={getState:()=>run?{stage:run.stage.n,board:[...run.board],hp:run.hp,moves:run.moves,score:run.score,goalTargets:[run.stage.goal1,run.stage.goal2],goals:[run.collected[run.stage.food1],run.collected[run.stage.food2]],powers:{...run.power},chain:run.bestChain}:null,startStage,boardMatches,hasMove,performSwap,isAdj,swipeTarget,stageLevel,getLevel:()=>run?.stage.level,forceFreshVersion,celebrateFiveChain:fmShowMegaChain,getPieceMode:()=>fpPieceMode,getFaceForFood:fpFaceTypeForFood,setPieceMode:(mode)=>{if(FP_PIECE_MODES.includes(mode)){fpPieceMode=mode;renderBoard();}}};
-</script></body></html>
+</script><style id="fp-versus-style">
+/* ===== たいせんモード（追加レイヤー / 既存デザインのトーンに合わせた分離実装） ===== */
+#vs-entry{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:60;display:none;
+ font-family:var(--fm-pop-font,inherit);font-weight:800;font-size:1.05rem;color:#fff;letter-spacing:.06em;
+ background:linear-gradient(180deg,#ff9ecb,#ff6fae);border:3px solid #fff;border-radius:999px;
+ padding:.65em 1.6em;box-shadow:0 6px 18px rgba(214,51,132,.35),inset 0 2px 0 rgba(255,255,255,.55);cursor:pointer;min-height:52px}
+#vs-entry:hover{filter:brightness(1.06)}#vs-entry:active{transform:translateX(-50%) scale(.97)}
+body[data-screen="title"] #vs-entry{display:block}
+#vs-root{position:fixed;inset:0;z-index:200;display:none;overflow:auto;-webkit-overflow-scrolling:touch;
+ background:linear-gradient(180deg,#aee3ff 0%,#e8f8ff 55%,#fff7e6 100%);font-family:var(--fm-pop-font,inherit);color:#33424f}
+#vs-root.open{display:block}
+.vs-wrap{max-width:1060px;margin:0 auto;padding:18px 14px calc(28px + env(safe-area-inset-bottom))}
+.vs-card{background:rgba(255,255,255,.92);border:3px solid #fff;border-radius:24px;box-shadow:0 10px 28px rgba(70,130,180,.22);padding:20px 18px;margin-bottom:14px}
+.vs-card h2{margin:.1em 0 .45em;font-size:1.45rem;color:#e2548f;text-align:center}
+.vs-card p{line-height:1.65;margin:.4em 0}
+.vs-center{text-align:center}
+.vs-btnrow{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:14px}
+.vs-btn{font-family:inherit;font-weight:800;font-size:1.05rem;border-radius:999px;border:3px solid #fff;cursor:pointer;
+ padding:.7em 1.5em;min-height:54px;color:#fff;box-shadow:0 5px 14px rgba(70,130,180,.25),inset 0 2px 0 rgba(255,255,255,.5)}
+.vs-btn:active{transform:scale(.97)}
+.vs-btn.pink{background:linear-gradient(180deg,#ff9ecb,#ff6fae)}
+.vs-btn.blue{background:linear-gradient(180deg,#7cc7ff,#3f9be0)}
+.vs-btn.green{background:linear-gradient(180deg,#8fe388,#4db84f)}
+.vs-btn.gray{background:linear-gradient(180deg,#b9c6cf,#8fa3b0)}
+.vs-btn:disabled{opacity:.45;cursor:default;transform:none}
+.vs-code{font-size:2rem;font-weight:900;letter-spacing:.35em;text-align:center;color:#2277bb;background:#eaf6ff;border:3px dashed #7cc7ff;border-radius:16px;padding:.35em .2em .35em .55em;margin:10px auto;max-width:420px}
+.vs-input{font-family:inherit;font-size:1.3rem;font-weight:800;letter-spacing:.3em;text-transform:uppercase;text-align:center;
+ width:min(320px,86vw);padding:.5em .2em .5em .5em;border:3px solid #7cc7ff;border-radius:14px;background:#fff;color:#2277bb}
+.vs-status{min-height:1.6em;text-align:center;font-weight:700;color:#2277bb}
+.vs-err{color:#d33f6e;font-weight:800;text-align:center;min-height:1.6em}
+.vs-hud{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;justify-content:center;margin-bottom:12px}
+.vs-hud .vs-pill{background:rgba(255,255,255,.94);border:3px solid #fff;border-radius:999px;box-shadow:0 4px 12px rgba(70,130,180,.2);
+ padding:.45em 1.1em;font-weight:800;font-size:1.05rem;display:flex;align-items:center;gap:.4em}
+.vs-pill .vs-score-num{font-size:1.3rem;color:#e2548f}
+.vs-pill.vs-time .vs-score-num{color:#2277bb}
+.vs-boards{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;align-items:flex-start}
+.vs-player{flex:1 1 300px;max-width:470px;background:rgba(255,255,255,.92);border:3px solid #fff;border-radius:22px;box-shadow:0 8px 22px rgba(70,130,180,.2);padding:12px}
+.vs-player h3{margin:.1em 0 .5em;text-align:center;font-size:1.1rem}
+.vs-player h3 .vs-p-score{color:#e2548f;font-size:1.25rem}
+.vs-board{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;touch-action:manipulation}
+.vs-board.busy{opacity:.85}
+.vs-tile{position:relative;border:2px solid rgba(120,170,210,.35);border-radius:22%;background:#fdfdf8;padding:0;cursor:pointer;aspect-ratio:1/1;overflow:hidden}
+.vs-tile img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+.vs-tile.sel{outline:4px solid #ff8fbF;outline-offset:-2px;background:#ffeef6}
+.vs-tile.hit{animation:vs-pop .28s ease}
+@keyframes vs-pop{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+.vs-msg{text-align:center;font-weight:700;min-height:1.5em;margin-top:8px;color:#2277bb}
+.vs-result-big{font-size:1.8rem;font-weight:900;text-align:center;color:#e2548f;margin:.2em 0}
+.vs-result-table{margin:10px auto;border-collapse:collapse;font-size:1.1rem}
+.vs-result-table td{padding:.3em 1.2em;font-weight:800}
+.vs-result-table td:last-child{color:#e2548f;font-size:1.3rem;text-align:right}
+@media (max-width:640px){.vs-player{flex-basis:100%}.vs-card h2{font-size:1.25rem}}
+</style>
+<script id="fp-versus">
+'use strict';
+/* =====================================================================
+   ふーぴょんレシピ「たいせん」モード（追加レイヤー）
+   - 既存の1人用フロー・run・セーブには一切触らない分離実装。
+   - 形式：同じシードで生成した同じ盤面を使い、制限時間60秒のスコア対決。
+   - ローカル：2盤面・同時プレイ方式（各プレイヤーが自分の盤面を操作。
+     盤面が独立しているため、タップ／クリック／マルチタッチが衝突しない）。
+   - オンライン：PeerJS を選択時のみ CDN から遅延読み込みする P2P。
+     ルームコード方式・ホスト権威型（ホストがシード／制限時間／結果判定を管理）。
+   ===================================================================== */
+(function(){
+const VS_DURATION=60;                 // 制限時間（秒）ホストが管理
+const VS_PREFIX='fpr-vs-';            // PeerJS ID プレフィックス
+const PEERJS_URL='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
+const $=s=>document.querySelector(s);
+
+/* ---------- シード付き乱数（同じシード＝同じ盤面・同じ補充列） ---------- */
+function vsRng(seed){let a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function vsGenBoard(rng){
+  for(let attempt=0;attempt<400;attempt++){
+    const b=[];
+    for(let i=0;i<49;i++){
+      const r=Math.floor(i/7),c=i%7;
+      const pool=[0,1,2,3,4,5,6].filter(x=>
+        !(c>=2&&b[i-1]===x&&b[i-2]===x)&&
+        !(r>=2&&b[i-7]===x&&b[i-14]===x)&&
+        !(r>=2&&c>=2&&b[i-8]===x&&b[i-16]===x)&&
+        !(r>=2&&c<=4&&b[i-6]===x&&b[i-12]===x));
+      b[i]=pool[Math.floor(rng()*pool.length)];
+    }
+    if(boardMatches(b).length===0&&hasMove(b))return b;
+  }
+  throw new Error('たいせん盤面を生成できませんでした');
+}
+function vsNewPlayer(name,seed){
+  const rng=vsRng(seed);
+  return {name,board:vsGenBoard(rng),rng,score:0,selected:null,busy:false,msg:''};
+}
+const vsDelay=ms=>new Promise(res=>setTimeout(res,ms));
+
+/* ---------- 状態 ---------- */
+const VS={open:false,phase:'menu',mode:null,role:null,seed:0,players:[],endsAt:0,timerId:null,finished:false,
+          peer:null,conn:null,roomCode:'',remoteScore:0,remoteFinal:false,localFinal:false,resultSent:false,provisionalTimer:null};
+
+/* ---------- DOM 骨格 ---------- */
+const entry=document.createElement('button');
+entry.id='vs-entry';entry.type='button';entry.textContent='⚔️ たいせん';entry.setAttribute('aria-label','たいせんモードを開く');
+document.body.appendChild(entry);
+const root=document.createElement('div');
+root.id='vs-root';root.setAttribute('aria-label','たいせんモード');
+document.body.appendChild(root);
+entry.addEventListener('click',()=>vsOpen());
+
+function vsOpen(){VS.open=true;root.classList.add('open');vsShowMenu();}
+function vsClose(){
+  vsStopTimer();vsTeardownPeer();
+  VS.open=false;VS.phase='menu';VS.mode=null;VS.players=[];VS.finished=false;
+  root.classList.remove('open');root.innerHTML='';
+}
+function vsShowMenu(){
+  VS.phase='menu';
+  root.innerHTML=`<div class="vs-wrap"><section class="vs-card">
+    <h2>⚔️ たいせんモード</h2>
+    <p class="vs-center">おなじ ばんめんで スコアたいけつ！<br>じかんは ${VS_DURATION}びょう。たくさん けして たかいてんすうを めざそう！</p>
+    <div class="vs-btnrow">
+      <button type="button" class="vs-btn pink" id="vs-local">👥 ローカルたいせん（2にん）</button>
+      <button type="button" class="vs-btn blue" id="vs-online">🌐 オンラインたいせん</button>
+    </div>
+    <div class="vs-btnrow"><button type="button" class="vs-btn gray" id="vs-back">もどる</button></div>
+  </section></div>`;
+  $('#vs-local').addEventListener('click',()=>vsStartLocal());
+  $('#vs-online').addEventListener('click',()=>vsShowOnline());
+  $('#vs-back').addEventListener('click',()=>vsClose());
+}
+
+/* ---------- ローカル対戦（2盤面・同時プレイ） ---------- */
+function vsStartLocal(duration){
+  VS.mode='local';VS.role=null;
+  VS.seed=(Math.random()*0x7fffffff)>>>0;
+  VS.players=[vsNewPlayer('1P',VS.seed),vsNewPlayer('2P',VS.seed)];
+  vsBeginMatch(duration||VS_DURATION);
+}
+function vsShowOnline(){
+  VS.phase='online-menu';
+  root.innerHTML=`<div class="vs-wrap"><section class="vs-card">
+    <h2>🌐 オンラインたいせん</h2>
+    <p class="vs-center">へやを つくった人が「ルームコード」を あいてに つたえてね。<br>インターネットにつながっている ときだけ あそべるよ。</p>
+    <div class="vs-btnrow">
+      <button type="button" class="vs-btn pink" id="vs-host">🏠 へやをつくる（ホスト）</button>
+      <button type="button" class="vs-btn blue" id="vs-join-open">🔑 コードで はいる（ゲスト）</button>
+    </div>
+    <div id="vs-join-area"></div>
+    <p class="vs-status" id="vs-net-status"></p><p class="vs-err" id="vs-net-err"></p>
+    <div class="vs-btnrow"><button type="button" class="vs-btn gray" id="vs-back2">もどる</button></div>
+  </section></div>`;
+  $('#vs-host').addEventListener('click',()=>vsHostRoom());
+  $('#vs-join-open').addEventListener('click',()=>{
+    $('#vs-join-area').innerHTML=`<div class="vs-center" style="margin-top:10px">
+      <input class="vs-input" id="vs-code-input" maxlength="6" placeholder="コード" autocomplete="off" aria-label="ルームコード">
+      <div class="vs-btnrow"><button type="button" class="vs-btn green" id="vs-join">はいる</button></div></div>`;
+    $('#vs-join').addEventListener('click',()=>{
+      const code=($('#vs-code-input').value||'').trim().toUpperCase();
+      if(code.length<4){vsNetErr('コードを いれてね');return;}
+      vsJoinRoom(code);
+    });
+  });
+  $('#vs-back2').addEventListener('click',()=>{vsTeardownPeer();vsShowMenu();});
+}
+function vsNetStatus(t){const el=$('#vs-net-status');if(el)el.textContent=t||'';}
+function vsNetErr(t){const el=$('#vs-net-err');if(el)el.textContent=t||'';}
+
+/* ---------- PeerJS 遅延読み込み ---------- */
+function vsLoadPeer(){
+  return new Promise((resolve,reject)=>{
+    if(window.Peer)return resolve();
+    const sc=document.createElement('script');
+    sc.src=PEERJS_URL;sc.async=true;
+    const to=setTimeout(()=>{sc.remove();reject(new Error('timeout'));},12000);
+    sc.onload=()=>{clearTimeout(to);window.Peer?resolve():reject(new Error('Peer undefined'));};
+    sc.onerror=()=>{clearTimeout(to);sc.remove();reject(new Error('load failed'));};
+    document.head.appendChild(sc);
+  });
+}
+function vsMakeCode(){
+  const chars='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';
+  const r=vsRng((Math.random()*0x7fffffff)>>>0);
+  for(let i=0;i<6;i++)s+=chars[Math.floor(r()*chars.length)];
+  return s;
+}
+async function vsHostRoom(){
+  vsNetErr('');vsNetStatus('オンライン機能を よみこみ中…');
+  try{await vsLoadPeer();}catch(e){vsNetErr('オンライン機能を よみこめなかったよ。つうしんかんきょうを たしかめてね。（ローカルたいせんは あそべるよ）');vsNetStatus('');return;}
+  vsTeardownPeer();
+  VS.mode='online';VS.role='host';VS.roomCode=vsMakeCode();VS.remoteScore=0;VS.remoteFinal=false;VS.localFinal=false;VS.resultSent=false;
+  try{VS.peer=new Peer(VS_PREFIX+VS.roomCode.toLowerCase());}catch(e){vsNetErr('オンライン接続を はじめられなかったよ');return;}
+  VS.peer.on('open',()=>{
+    VS.phase='waiting';
+    root.innerHTML=`<div class="vs-wrap"><section class="vs-card">
+      <h2>🏠 へやが できたよ！</h2>
+      <p class="vs-center">このコードを あいてに つたえてね</p>
+      <div class="vs-code">${VS.roomCode}</div>
+      <p class="vs-status">あいての さんかを まっているよ…</p>
+      <div class="vs-btnrow"><button type="button" class="vs-btn gray" id="vs-cancel">やめる</button></div>
+    </section></div>`;
+    $('#vs-cancel').addEventListener('click',()=>{vsTeardownPeer();vsShowMenu();});
+  });
+  VS.peer.on('connection',conn=>{
+    if(VS.conn)return;
+    VS.conn=conn;
+    conn.on('data',d=>vsOnData(d));
+    conn.on('close',()=>vsOnPeerGone());
+  });
+  VS.peer.on('error',err=>{vsNetErr('つうしんエラー（'+(err&&err.type?err.type:'不明')+'）。へやを つくりなおしてね');});
+}
+async function vsJoinRoom(code){
+  vsNetErr('');vsNetStatus('オンライン機能を よみこみ中…');
+  try{await vsLoadPeer();}catch(e){vsNetErr('オンライン機能を よみこめなかったよ。つうしんかんきょうを たしかめてね。（ローカルたいせんは あそべるよ）');vsNetStatus('');return;}
+  vsTeardownPeer();
+  VS.mode='online';VS.role='guest';VS.roomCode=code;VS.remoteScore=0;VS.remoteFinal=false;VS.localFinal=false;
+  try{VS.peer=new Peer();}catch(e){vsNetErr('オンライン接続を はじめられなかったよ');return;}
+  VS.peer.on('open',()=>{
+    vsNetStatus('へやに つないでいるよ…');
+    const conn=VS.peer.connect(VS_PREFIX+code.toLowerCase(),{reliable:true});
+    VS.conn=conn;
+    conn.on('open',()=>{vsNetStatus('つながった！ ホストの スタートを まっているよ…');vsSend({t:'ready'});});
+    conn.on('data',d=>vsOnData(d));
+    conn.on('close',()=>vsOnPeerGone());
+  });
+  VS.peer.on('error',err=>{
+    if(err&&err.type==='peer-unavailable')vsNetErr('そのコードの へやが みつからなかったよ。コードを たしかめてね');
+    else vsNetErr('つうしんエラー（'+(err&&err.type?err.type:'不明')+'）');
+    vsNetStatus('');
+  });
+}
+function vsSend(obj){try{if(VS.conn&&VS.conn.open)VS.conn.send(obj);}catch(_e){}}
+function vsTeardownPeer(){
+  try{VS.conn&&VS.conn.close();}catch(_e){}
+  try{VS.peer&&VS.peer.destroy();}catch(_e){}
+  VS.conn=null;VS.peer=null;
+}
+function vsOnPeerGone(){
+  if(VS.phase==='playing'&&!VS.finished){
+    vsFinishMatch(true);
+  }
+}
+function vsOnData(d){
+  if(!d||typeof d!=='object')return;
+  if(d.t==='ready'&&VS.role==='host'){
+    // ホスト権威：シードと制限時間を決めて両者へ配る
+    VS.seed=(Math.random()*0x7fffffff)>>>0;
+    VS.players=[vsNewPlayer('あなた（ホスト）',VS.seed),vsNewPlayer('ゲスト',VS.seed)];
+    vsSend({t:'start',seed:VS.seed,duration:VS_DURATION});
+    vsBeginMatch(VS_DURATION);
+  }
+  else if(d.t==='start'&&VS.role==='guest'){
+    VS.seed=d.seed>>>0;
+    VS.players=[vsNewPlayer('ゲスト',VS.seed),vsNewPlayer('あなた',VS.seed)]; // [相手, 自分] ではなく下で並べ替え
+    VS.players=[vsNewPlayer('あなた',VS.seed),vsNewPlayer('ホスト',VS.seed)];
+    vsBeginMatch(Math.max(10,Math.min(180,Number(d.duration)||VS_DURATION)));
+  }
+  else if(d.t==='score'){VS.remoteScore=Number(d.score)||0;vsRenderScores();}
+  else if(d.t==='final'){VS.remoteScore=Number(d.score)||0;VS.remoteFinal=true;vsRenderScores();vsMaybeResult();}
+  else if(d.t==='result'&&VS.role==='guest'){vsShowResult(d.scores,d.winner,false);}
+}
+
+/* ---------- 対戦本体 ---------- */
+function vsBeginMatch(durationSec){
+  VS.phase='playing';VS.finished=false;
+  VS.endsAt=Date.now()+durationSec*1000;
+  const boardsHtml=VS.players.map((p,idx)=>{
+    if(VS.mode==='online'&&idx===1){
+      return `<div class="vs-player"><h3>${p.name}　<span class="vs-p-score" id="vs-score-1">${VS.remoteScore}</span>てん</h3>
+        <p class="vs-center">あいての ばんめんは あいての たんまつで プレイ中…<br>スコアは リアルタイムで ひょうじされるよ</p></div>`;
+    }
+    return `<div class="vs-player"><h3>${p.name}　<span class="vs-p-score" id="vs-score-${idx}">0</span>てん</h3>
+      <div class="vs-board" id="vs-board-${idx}" role="group" aria-label="${p.name}の ばんめん"></div>
+      <p class="vs-msg" id="vs-msg-${idx}"></p></div>`;
+  }).join('');
+  root.innerHTML=`<div class="vs-wrap">
+    <div class="vs-hud">
+      <span class="vs-pill vs-time">⏱ のこり <span class="vs-score-num" id="vs-time">${durationSec}</span> びょう</span>
+      <span class="vs-pill">${VS.mode==='online'?'🌐 オンラインたいせん':'👥 ローカルたいせん'}</span>
+      <button type="button" class="vs-btn gray" id="vs-quit" style="min-height:44px;padding:.35em 1.1em">やめる</button>
+    </div>
+    <div class="vs-boards">${boardsHtml}</div></div>`;
+  $('#vs-quit').addEventListener('click',()=>{if(VS.mode==='online')vsTeardownPeer();vsShowMenu();});
+  VS.players.forEach((p,idx)=>{if(VS.mode==='online'&&idx===1)return;vsRenderBoard(idx);vsBindBoard(idx);});
+  vsStopTimer();
+  VS.timerId=setInterval(vsTick,200);
+  vsTick();
+}
+function vsStopTimer(){if(VS.timerId){clearInterval(VS.timerId);VS.timerId=null;}}
+function vsTick(){
+  if(VS.phase!=='playing')return;
+  const remain=Math.max(0,Math.ceil((VS.endsAt-Date.now())/1000));
+  const el=$('#vs-time');if(el)el.textContent=remain;
+  if(remain<=0)vsFinishMatch(false);
+}
+function vsRenderBoard(idx){
+  const p=VS.players[idx];const boardEl=$('#vs-board-'+idx);if(!boardEl)return;
+  boardEl.classList.toggle('busy',p.busy);
+  if(boardEl.children.length!==49){
+    const frag=document.createDocumentFragment();
+    for(let i=0;i<49;i++){
+      const b=document.createElement('button');b.type='button';b.className='vs-tile';b.dataset.pos=String(i);
+      const im=document.createElement('img');im.alt='';im.draggable=false;b.appendChild(im);frag.appendChild(b);
+    }
+    boardEl.replaceChildren(frag);
+  }
+  for(let i=0;i<49;i++){
+    const cell=boardEl.children[i],v=p.board[i];
+    cell.classList.toggle('sel',p.selected===i);
+    const im=cell.children[0];
+    if(v==null){if(cell.dataset.k!==''){im.removeAttribute('src');cell.dataset.k='';}cell.setAttribute('aria-label','空き');continue;}
+    const key='food_'+FOOD[v].key;
+    if(cell.dataset.k!==key){im.src=assetSrc(key);cell.dataset.k=key;}
+    cell.setAttribute('aria-label',FOOD[v].name+' '+(Math.floor(i/7)+1)+'行'+(i%7+1)+'列');
+  }
+  vsRenderScores();
+}
+function vsRenderScores(){
+  VS.players.forEach((p,idx)=>{
+    const el=$('#vs-score-'+idx);if(!el)return;
+    el.textContent=(VS.mode==='online'&&idx===1)?VS.remoteScore:p.score;
+  });
+}
+function vsBindBoard(idx){
+  const boardEl=$('#vs-board-'+idx);if(!boardEl)return;
+  boardEl.addEventListener('pointerdown',ev=>{
+    const tile=ev.target.closest('.vs-tile');if(!tile)return;
+    ev.preventDefault();
+    vsTileChoose(idx,Number(tile.dataset.pos));
+  });
+}
+function vsTileChoose(idx,i){
+  if(VS.phase!=='playing'||VS.finished)return;
+  const p=VS.players[idx];if(!p||p.busy)return;
+  if(p.selected===null){p.selected=i;try{beep(360,.035);}catch(_e){}vsRenderBoard(idx);return;}
+  const first=p.selected;p.selected=null;
+  if(i===first){vsRenderBoard(idx);return;}
+  if(!isAdj(first,i)){p.selected=i;vsRenderBoard(idx);return;}
+  vsPerformSwap(idx,first,i);
+}
+async function vsPerformSwap(idx,a,b){
+  const p=VS.players[idx];p.busy=true;
+  [p.board[a],p.board[b]]=[p.board[b],p.board[a]];
+  vsRenderBoard(idx);
+  await vsDelay(120);
+  const groups=boardMatches(p.board);
+  if(!groups.length){
+    [p.board[a],p.board[b]]=[p.board[b],p.board[a]];
+    p.busy=false;p.msg='あと一歩！ 3つ そろえよう';vsRenderBoard(idx);vsSetMsg(idx);return;
+  }
+  await vsSettle(idx);
+  p.busy=false;vsRenderBoard(idx);
+}
+async function vsSettle(idx){
+  const p=VS.players[idx];
+  for(let cascade=0;cascade<15;cascade++){
+    const groups=boardMatches(p.board);if(!groups.length)break;
+    const cells=[...new Set(groups.flat())];
+    const chain=cascade+1;
+    p.score+=Math.round(cells.length*45*(1+(chain-1)*.35));
+    cells.forEach(i=>p.board[i]=null);
+    p.msg=chain+'連鎖！ '+cells.length+'個 けしたよ！';
+    vsRenderBoard(idx);vsSetMsg(idx);vsSendScore();
+    await vsDelay(190);
+    // collapse（シード付き乱数で補充：同じシードなら同じ補充列）
+    for(let c=0;c<7;c++){
+      const vals=[];for(let r=6;r>=0;r--){const v=p.board[r*7+c];if(v!==null)vals.push(v);}
+      for(let r=6;r>=0;r--)p.board[r*7+c]=(6-r)<vals.length?vals[6-r]:Math.floor(p.rng()*7);
+    }
+    vsRenderBoard(idx);
+    await vsDelay(150);
+  }
+  if(!hasMove(p.board)){p.board=vsGenBoard(p.rng);p.msg='ばんめんを いれかえたよ！';vsRenderBoard(idx);vsSetMsg(idx);}
+}
+function vsSetMsg(idx){const el=$('#vs-msg-'+idx);if(el)el.textContent=VS.players[idx].msg||'';}
+function vsSendScore(){
+  if(VS.mode!=='online')return;
+  vsSend({t:'score',score:VS.players[0].score});
+}
+function vsFinishMatch(peerGone){
+  if(VS.finished)return;VS.finished=true;vsStopTimer();
+  if(VS.mode==='local'){vsShowResult([VS.players[0].score,VS.players[1].score],null,false);return;}
+  // オンライン：自分の最終スコアを送り、ホストが判定する
+  VS.localFinal=true;
+  vsSend({t:'final',score:VS.players[0].score});
+  if(peerGone){VS.remoteFinal=true;}
+  vsMaybeResult();
+  if(VS.role==='guest'&&!VS.resultSent){
+    // ホストの結果が来ない場合の暫定表示（8秒）
+    clearTimeout(VS.provisionalTimer);
+    VS.provisionalTimer=setTimeout(()=>{
+      if(!VS.resultSent)vsShowResult([VS.players[0].score,VS.remoteScore],null,true);
+    },8000);
+    const timeEl=$('#vs-time');if(timeEl)timeEl.textContent='0';
+    VS.players.forEach(p=>p.busy=true);
+    const msg=$('#vs-msg-0');if(msg)msg.textContent='けっかを まっているよ…';
+  }
+}
+function vsMaybeResult(){
+  if(VS.mode!=='online'||VS.role!=='host')return;
+  if(!(VS.localFinal&&VS.remoteFinal))return;
+  const scores=[VS.players[0].score,VS.remoteScore];
+  const winner=scores[0]===scores[1]?-1:(scores[0]>scores[1]?0:1);
+  VS.resultSent=true;
+  vsSend({t:'result',scores,winner});
+  vsShowResult(scores,winner,false);
+}
+function vsShowResult(scores,winner,provisional){
+  VS.phase='result';VS.resultSent=true;clearTimeout(VS.provisionalTimer);vsStopTimer();
+  let names,myIdx=0;
+  if(VS.mode==='local'){names=['1P','2P'];}
+  else if(VS.role==='host'){names=['あなた（ホスト）','ゲスト'];}
+  else{names=['あなた','ホスト'];}
+  let w=winner;
+  if(w===null||w===undefined){
+    w=scores[0]===scores[1]?-1:(scores[0]>scores[1]?0:1);
+    if(VS.mode==='online'&&VS.role==='guest'&&provisional){/* 暫定判定 */}
+  }
+  // オンラインの scores は [ホスト, ゲスト] 順（ホスト権威）。ゲスト視点では並べ替える
+  let dispScores=scores,dispWinner=w;
+  if(VS.mode==='online'&&VS.role==='guest'&&!provisional){
+    dispScores=[scores[1],scores[0]];
+    dispWinner=w===-1?-1:(w===0?1:0);
+  }
+  const verdict=dispWinner===-1?'ひきわけ！':(VS.mode==='local'?names[dispWinner]+' の かち！':(dispWinner===0?'あなたの かち！🎉':'あいて の かち'));
+  root.innerHTML=`<div class="vs-wrap"><section class="vs-card">
+    <h2>🏁 たいせん しゅうりょう！</h2>
+    <p class="vs-result-big">${verdict}</p>
+    ${provisional?'<p class="vs-center" style="color:#d33f6e;font-weight:800">※ホストからの けっかが とどかなかったため、かりの けっかだよ</p>':''}
+    <table class="vs-result-table">${names.map((n,i)=>`<tr><td>${n}</td><td>${dispScores[i]} てん</td></tr>`).join('')}</table>
+    <div class="vs-btnrow">
+      ${VS.mode==='local'?'<button type="button" class="vs-btn pink" id="vs-again">もういちど</button>':''}
+      <button type="button" class="vs-btn blue" id="vs-tomenu">たいせんメニューへ</button>
+      <button type="button" class="vs-btn gray" id="vs-totitle">タイトルへ</button>
+    </div></section></div>`;
+  const again=$('#vs-again');if(again)again.addEventListener('click',()=>vsStartLocal());
+  $('#vs-tomenu').addEventListener('click',()=>{vsTeardownPeer();VS.finished=false;vsShowMenu();});
+  $('#vs-totitle').addEventListener('click',()=>vsClose());
+  try{beep(660,.12);setTimeout(()=>beep(880,.14),140);}catch(_e){}
+}
+
+/* ---------- テスト用フック（自動検証専用・通常プレイに影響なし） ---------- */
+window.__FUPYON_VERSUS_TEST__={
+  open:vsOpen,close:vsClose,startLocal:vsStartLocal,
+  getState:()=>({open:VS.open,phase:VS.phase,mode:VS.mode,role:VS.role,seed:VS.seed,
+    scores:VS.players.map(p=>p.score),boards:VS.players.map(p=>p?[...p.board]:null),
+    remaining:VS.phase==='playing'?Math.max(0,VS.endsAt-Date.now()):0,finished:VS.finished,
+    roomCode:VS.roomCode,peerOpen:!!(VS.peer&&VS.peer.open),connOpen:!!(VS.conn&&VS.conn.open)}),
+  choose:vsTileChoose,
+  swap:(idx,a,b)=>vsPerformSwap(idx,a,b),
+  findMove:(idx)=>{const b=VS.players[idx].board;for(let i=0;i<49;i++)for(const n of [i+1,i+7,i+8,i+6]){if(n<49&&isAdj(i,n)&&b[i]!==b[n]){const t=[...b];[t[i],t[n]]=[t[n],t[i]];if(boardMatches(t).length)return [i,n];}}return null;},
+  finishNow:()=>{VS.endsAt=Date.now()-1;vsTick();},
+  hostRoom:vsHostRoom,joinRoom:vsJoinRoom,showOnline:vsShowOnline
+};
+})();
+</script>
+
+</body></html>

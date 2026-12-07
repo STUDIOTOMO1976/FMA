@@ -1831,7 +1831,7 @@ input[type="submit"]:not(.fp-title-hit):not(.fp-brand):active,
 input[type="reset"]:not(.fp-title-hit):not(.fp-brand):active,
 a.btn:not(.fp-title-hit):not(.fp-brand):active,
 .btn:not(.fp-title-hit):not(.fp-brand):active{filter:brightness(1.09);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),inset 0 1px 0 rgba(255,255,255,.4),0 2px 6px rgba(15,35,60,.18);}
-button,button[class][class],input[type="button"],input[type="submit"],input[type="reset"],a.btn,.btn:focus-visible{outline:3px solid rgba(37,99,235,.55);outline-offset:2px;}
+button:focus-visible,button[class][class]:focus-visible,input[type="button"]:focus-visible,input[type="submit"]:focus-visible,input[type="reset"]:focus-visible,a.btn:focus-visible,.btn:focus-visible{outline:3px solid rgba(37,99,235,.55);outline-offset:2px;}
 button:not(.fp-title-hit):not(.fp-brand):not(.ui-iconbtn):not(.fp-header-button),
 button[class][class]:not(.fp-title-hit):not(.fp-brand):not(.ui-iconbtn):not(.fp-header-button),
 input[type="button"]:not(.fp-title-hit):not(.fp-brand):not(.ui-iconbtn):not(.fp-header-button),
@@ -4109,4 +4109,49 @@ window.__FUPYON_VERSUS_TEST__={
 })();
 
 </script>
+
+<style id="studiotomo-button-fix-v1">
+/* Button readability fix v4: restore original colored gradients that the unify glass layer overrode (white text became unreadable). Selectors redefined by other design layers are excluded. */
+.pillbtn{background-image:linear-gradient(#6ebdfd,#1980d0)!important;}
+.pillbtn.pink{background-image:linear-gradient(#ff79b8,#ec267a)!important;}
+.pillbtn.green{background-image:linear-gradient(#69d98a,#12a755)!important;}
+.pillbtn.yellow{background-image:linear-gradient(#ffd75d,#ef9b11)!important;}
+.pillbtn.purple{background-image:linear-gradient(#d48dff,#9338c8)!important;}
+.pillbtn.white{background-image:linear-gradient(#fff,#eaf6ff)!important;}
+.boss-tag{background-image:linear-gradient(#a445d1,#6d2ab8)!important;}
+.noroyo-mini.active{background-image:linear-gradient(#fff8db,#ffeaff)!important;}
+.crew-pick{background-image:linear-gradient(180deg,#fffefaf5,var(--crew-shade))!important;}
+.crew-pick .pick-cta{background-image:linear-gradient(#ee8eca,#d74693)!important;}
+.combo-zone.active{background-image:linear-gradient(155deg,rgba(255,255,255,.96),rgba(249,228,255,.9))!important;}
+.restaurant-brand .brand-mark{background-image:linear-gradient(155deg,#ffc7a5,#f3738f)!important;}
+.welcome-subtitle{background-image:linear-gradient(90deg,#ea6387,#efa46c)!important;}
+.welcome-start{background-image:linear-gradient(180deg,#ffb1a9 0%,#fd6b8f 42%,#ed4481 100%)!important;}
+.restaurant-crew .crew-pick{background-image:linear-gradient(#fff9fd,#fdf3ef)!important;}
+.restaurant-crew .pick-cta{background-image:linear-gradient(#f6a6ba,#ec6f98)!important;}
+.stage-screen .stage-tile{background-image:linear-gradient(160deg,#fffdf7,#f8eef8)!important;}
+.stage-screen .stage-tile.current{background-image:linear-gradient(145deg,#fff9d9,#fff0f6)!important;}
+.stage-screen .stage-tile.locked{background-image:linear-gradient(#faf7f4,#f0eeed)!important;}
+.stage-screen .area-tab.active{background-image:linear-gradient(#ffb5ba,#fa779f)!important;}
+.stage-screen .navbook{background-image:linear-gradient(#fff,#fff8ee)!important;}
+.game-stage-label strong{background-image:linear-gradient(130deg,#ffa46f,#f76a9a)!important;}
+.fresh-title-start{background-image:linear-gradient(180deg,#ffadd3 0%,#ff588b 48%,#ec3179 100%)!important;}
+.recipe-tabs button.active{background-image:linear-gradient(165deg,#ff85ba,#f6468d)!important;}
+.cafe-area-btn{background-image:linear-gradient(#ffffffec,#fff7efdc)!important;}
+.cafe-area-btn.selected{background-image:linear-gradient(145deg,#ff9da8,#f97491)!important;}
+.cafe-library-tabs button[aria-pressed=true]{background-image:linear-gradient(110deg,#fa97b4,#f26b98)!important;}
+.recipe-level-tabs button{background-image:linear-gradient(#fffdf9,#fff0f5)!important;}
+.recipe-level-tabs button[aria-pressed=true]{background-image:linear-gradient(120deg,#ffb6b9,#f77ca0)!important;}
+.recipe-view-toggle button[aria-pressed=true]{background-image:linear-gradient(130deg,#f47bad,#da5692)!important;}
+.stage-level-tabs button{background-image:linear-gradient(#fffdfb,#ffeeef)!important;}
+.stage-level-tabs button[aria-pressed="true"]{background-image:linear-gradient(#ffc0bb,#f26c92)!important;}
+.victory-footer .victory-btn-recipe{background-image:linear-gradient(#fff,#e8faff)!important;}
+.victory-footer .victory-btn-stages{background-image:linear-gradient(#6cdb9b,#239d6e)!important;}
+.victory-footer .victory-btn-next{background-image:linear-gradient(#ff9acc,#f64f9d)!important;}
+#vs-entry{background-image:linear-gradient(180deg,#ff9ecb,#ff6fae)!important;}
+.vs-btn.pink{background-image:linear-gradient(180deg,#ff9ecb,#ff6fae)!important;}
+.vs-btn.blue{background-image:linear-gradient(180deg,#7cc7ff,#3f9be0)!important;}
+.vs-btn.green{background-image:linear-gradient(180deg,#8fe388,#4db84f)!important;}
+.vs-btn.gray{background-image:linear-gradient(180deg,#b9c6cf,#8fa3b0)!important;}
+#vs-entry{background-image:linear-gradient(180deg,#e84393,#d81b74)!important;}
+</style>
 </body></html>
